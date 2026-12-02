@@ -6,7 +6,7 @@
 - **10-second takeaway:** 2024 AUM grew 19.6% to $12.73B, and almost all of the $2.08B increase came from market change ($2.01B) rather than net new money ($77.5M). UHNW clients in the Northeast and Mid-Atlantic account for most of it, while Retail is the only tier where new money drove about half of its growth.
 
 ## 2. Wireframes
-Images: `design/wireframe_page1.png`, `design/wireframe_page2.png` *(sketch or PowerPoint; label every visual as below)*
+Images: `design/wireframe_page1.png`, `design/wireframe_page2.png` (every visual is numbered and labeled with its fields and question, as below)
 
 **Page 1 — Growth Drivers**
 | # | Visual | Fields / measures | Question it answers |
@@ -71,4 +71,36 @@ All dollar figures in the four charts (e.g., $2,084.6M total change, $1,572.5M U
 - **Option 1 can't be built as drawn in Power BI.** Claude said the six-bar waterfall was available in Power BI Desktop, but Power BI's waterfall Breakdown field shows the change between categories (meant for time series), so it would not produce those bars.
 
 ## 6. Claude-assisted formatting measure
-*(Add after building Page 1: Claude's draft DAX, my final DAX, and what I changed and why.)*
+I asked Claude for a dynamic insight title for the waterfall that states the year, the growth rate and whether growth came from markets or new money. It is applied with Format → General → Title → fx → Field value.
+
+**Claude's draft**
+```DAX
+Title Growth =
+SELECTEDVALUE(dim_date[year]) & " AUM grew " & FORMAT([AUM YoY %], "0.0%") &
+    IF([Market Change] > [Net Flows], " - mostly from markets", " - mostly from new money")
+```
+
+**My final DAX**
+```DAX
+Title Growth =
+VAR yr = SELECTEDVALUE ( dim_date[year] )
+VAR chg = [Net Flows] + [Market Change]
+VAR mktShare = DIVIDE ( [Market Change], chg )
+RETURN
+    IF (
+        ISBLANK ( yr ) || ISBLANK ( [Market Change] ),
+        "Select one year (2021-2024) to see where AUM growth came from",
+        yr & ": AUM " & IF ( chg >= 0, "grew ", "fell " ) & FORMAT ( ABS ( [AUM YoY %] ), "0.0%" )
+            & " - " & FORMAT ( ABS ( mktShare ), "0%" ) & " of the change came from "
+            & IF ( ABS ( [Market Change] ) >= ABS ( [Net Flows] ), "markets, not new money", "new money, not markets" )
+    )
+```
+For 2024 it reads: "2024: AUM grew 19.6% - 96% of the change came from markets, not new money."
+
+**What I changed and why**
+- **Blank / multi-year guard:** with no single year selected (or 2020, which has no prior year) the draft showed a broken title like " AUM grew %". Mine shows a prompt instead.
+- **Negative years:** in 2022 AUM fell 7.0%, and the draft would have said "grew -7.0%". Mine says "fell" and uses absolute values.
+- **Comparison:** the draft compared signed values (`[Market Change] > [Net Flows]`), which picks the wrong driver when market change is a large negative number. I compare absolute sizes.
+- **Added the share** (96% from markets) so the title states the insight with a number, not just a direction.
+
+The same approach is used for the tier and region chart titles (`Title Tier`, `Title Region`) and for the dynamic alt text measures (`Alt …`) on every chart and card.

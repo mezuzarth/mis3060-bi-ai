@@ -54,9 +54,46 @@ Extended from `hw06/scripts/01_reconcile_measures.py` (same tolerances, CSV form
 | 8 | Nit: the docstring said "+ Ending AUM LY, Market Change inputs", but Ending AUM LY is the only extra row. | **Fixed** the docstring. |
 
 ## Extract check
-The 2024 rows of `data/growth_extract.csv`, summed to tier and to region, were compared with the matching rows of `kpi_reconciliation.csv` by `01_reconcile_kpis.py` (output: `reports/extract_check.csv`).
+The 2024 rows of `data/growth_extract.csv`, summed to tier and to region, were compared with the matching rows of `kpi_reconciliation.csv` (Power BI) and of the pandas values by `01_reconcile_kpis.py` (output: `reports/extract_check.csv`).
 
 | Slice (2024) | Net flows | Market change | Match |
 |---|---:|---:|---|
 | Tier = HNW | $25,227,406.26 | $393,139,597.65 | ✅ |
-| Tier = Retail | $44,184,047.61 | $41,472,801.61 |
+| Tier = Retail | $44,184,047.61 | $41,472,801.61 | ✅ |
+| Tier = UHNW | $8,101,601.39 | $1,572,474,887.34 | ✅ |
+| Region = Mid-Atlantic | $22,187,226.96 | $598,795,967.58 | ✅ |
+| Region = Midwest | $1,799,229.70 | $58,661,621.61 | ✅ |
+| Region = Northeast | $32,200,393.44 | $703,081,496.10 | ✅ |
+| Region = Southeast | $16,770,096.18 | $479,273,300.29 | ✅ |
+| Region = West | $4,556,108.98 | $167,274,901.02 | ✅ |
+
+**Result: 16/16 values match within $0.01.** The tiers sum to the firm totals (net flows $77,513,055.26; market change $2,007,087,286.60), and so do the regions.
+
+## Filter audit
+### Page 1 — Growth Drivers
+| Level | Filter / interaction | Effect on numbers |
+|---|---|---|
+| Report (all pages) | None | — |
+| Page | None | — |
+| Visual | Year slicer: `year` is not blank | Only hides the blank "--" option in the slicer list; filters no other visual. |
+| Visual | Field "is (All)" entries on each visual | Power BI lists the fields a visual uses; "(All)" filters nothing. |
+| Slicer | `dim_date[year]` = 2024 (saved) | Filters every visual on the page — intended and visible. |
+| Slicer | `dim_client[risk_profile]`, nothing selected | No filter while empty; when used it filters every visual and is visible. |
+| Edited interaction | Tier chart → 4 KPI cards: **None** | Clicking a tier does not change the cards, so they always show the firm total for the slicer selection. Labeled "Firm total" on each card so this is not silent. |
+| Edited interaction | Tier chart → region chart and waterfall: **Filter** (instead of highlight) | Clicking a tier filters them to that tier; the selected bar stays highlighted, so it is visible. |
+| Edited interaction | Region chart → 4 KPI cards: **None**; → tier chart and waterfall: **Filter** | Same as above. |
+
+### Page 2 — Segment Detail
+| Level | Filter / interaction | Effect on numbers |
+|---|---|---|
+| Drill-through | `dim_client[client_tier]`, **Keep all filters = On** | Filters the page to the tier drilled from, and carries over the year (2024) and risk-profile selections. The subtitle names the tier and year, so it is visible. |
+| Visual | Top 10 table: `client_id` Top N = 10 by Ending AUM | Shows only the 10 largest clients; totals are turned off so the table total isn't mistaken for segment AUM. |
+| Page / report | None | — |
+| Edited interactions | None | — |
+
+**Conclusion:** every filter is either intended and visible on the page (slicers, the drill-through subtitle, "Firm total" card labels) or changes nothing (the blank-year filter and the "is (All)" entries). No filter changes a number silently.
+
+## Notes
+- **Market Change guard:** the assignment formula gave $8.08B for 2020 because a blank `Ending AUM LY` counts as 0. The measure uses `IF(ISBLANK([Ending AUM LY]), BLANK(), …)`, so 2020 is blank, matching the extract.
+- **Measures aligned with Assignment 6:** Fee Yield (bps) = annualized fees ÷ sum of monthly AUM; AUM-Weighted Alpha uses the last snapshot and excludes `is_return_suspect` rows; Alpha Signal uses ±2% thresholds (Outperforming / In line / Lagging).
+- **CSV files:** the repo's `.gitignore` ignores `*.csv` below the top level of each `hw*` folder, so `data/` and `reports/` CSVs were added with `git add -f`.

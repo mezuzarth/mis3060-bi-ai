@@ -1,55 +1,19 @@
-# HW4 — Cleaning the Wildcat Capital Data
-MIS3060 Business Intelligence with AI · Villanova University
+# data/growth_extract.csv
 
-Audit, clean and validate the eight-table Wildcat Capital extract without inventing data, with a full audit trail.
+Built by `scripts/00_make_extract.py` with pandas from the Wildcat Capital source CSVs (`fact_portfolio_snapshot`, `fact_transactions`, `dim_client`, `dim_advisor`), not from Power BI.
 
-## Structure
-```
-hw04/
-├── README.md                     this file
-├── decision_log.md               Part B: one entry per issue (written before cleaning code)
-├── Wildcat Capital/              raw extract (read-only; not committed)
-├── scripts/
-│   ├── 00_investigate.py         read-only evidence checks for the decision log
-│   ├── 01_profile.py             Part A: generic profiler (raw or clean)
-│   ├── 02_clean.py               Part C: cleaning program with asserts
-│   └── 03_validate.py            Part D: RI function, rules, reconciliations, IQR, scorecard
-├── data/
-│   ├── clean/                    8 clean tables + README_clean.md
-│   └── audit/                    cleaning_log.csv, value_changes.csv, quarantine_*.csv
-└── reports/
-    ├── profile_raw.csv, dq_summary_raw.csv          Part A
-    ├── investigation_raw.txt                         evidence for Part B
-    ├── clean_run_output.txt                          Part C console output
-    ├── data_quality_scorecard.csv                    Part D
-    ├── ri_results.csv, rule_results.csv, reconciliations.csv, iqr_outliers.csv
-    ├── validate_run_output.txt                       Part D console output
-    └── cleaning_report.md                            Part E
-```
+**Grain:** one row per `year` × `client_tier` × `region` → 5 years (2020–2024) × 3 tiers (HNW, Retail, UHNW) × 5 regions = **75 rows**.
 
-## How to run
-From the `hw04/` folder, with the eight raw CSVs in `Wildcat Capital/` (Python 3 + pandas):
-```
-python scripts/01_profile.py                                        # audit raw  -> reports/profile_raw.csv, dq_summary_raw.csv
-python scripts/00_investigate.py > reports/investigation_raw.txt   # evidence for the decision log
-python scripts/02_clean.py                                          # clean      -> data/clean/, data/audit/
-python scripts/03_validate.py                                       # validate raw + clean -> reports/*.csv
-```
-`02_clean.py` stops with an `AssertionError` if any fix does not do what the decision log claims.
+**Region** is `dim_advisor[region]`, joined on each fact row's `advisor_id`, the same relationship as the Power BI model.
 
-## Results at a glance
-- Profiler found all **13 relationships** (10 ID-based, 3 date) by naming convention, with no per-table hard-coding
-- **199,280** values changed (logged), **200** rows quarantined, **5** flag columns added; raw = clean + quarantined for all 8 tables
-- Clean data: **100%** referential match on all 13 relationships, **43/43** business rules pass, **6/6** reconciliations at 100%
-
-## Claude Code review findings
-*(Fill in from your Claude Code reviews before each commit: what it flagged and what you did.)*
-
-| Script | What Claude Code flagged | What I did |
+| Column | Type | Definition |
 |---|---|---|
-| 01_profile.py | | |
-| 02_clean.py | | |
-| 03_validate.py | | |
+| `year` | key | Calendar year |
+| `client_tier` | key | `dim_client[client_tier]` |
+| `region` | key | `dim_advisor[region]` |
+| `ending_aum` | **balance** | Sum of `aum` on the December snapshot of the year. It is a point-in-time value: **do not add it across years.** |
+| `ending_aum_ly` | **balance** | The same balance one year earlier. Blank for 2020 (no prior year in the data). Do not add it across years. |
+| `net_flows` | **flow** | Deposits − Withdrawals from `fact_transactions`, summed over the calendar year. This matches `Net Flows = [Deposit] - [Withdraws]`. |
+| `market_change` | **flow** | `ending_aum − ending_aum_ly − net_flows`. Blank for 2020. It includes investment performance **plus fees and other cash effects**, so it is not pure market return. |
 
-## Commits
-One or more per part (A–E), each message stating specifically what changed.
+Balances and flows can both be summed across tiers or regions **within one year**. Only flows can be summed across years.

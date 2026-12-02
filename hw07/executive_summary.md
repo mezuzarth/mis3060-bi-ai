@@ -41,3 +41,5 @@ All values are 2024 unless noted. "Rec row" = the `measure | slice` row in `repo
 | 22 | AUM-weighted alpha 1.41%, in line | AUM-Weighted Alpha, Alpha Signal | AUM-Weighted Alpha \| Tier=UHNW\|2024 (0.01410); Alpha Signal \| Tier=UHNW\|2024 ("In line") | Correct |
 | 23 | Market Change is a residual (AUM change − net flows) that includes fees and other cash effects | Market Change (definition) | Measure DAX: `(Ending AUM − Ending AUM LY) − Net Flows`; caveat on Page 1 | Correct |
 | 24 | Claude's draft: "a weak market year would leave AUM close to flat" | Ending AUM, Market Change, Net Flows (2022) | Power BI DAX query by year (README, `00_make_extract.py` review #6): 2022 Market Change −$777,716,973.41, Net Flows $75,574,310.83, AUM $10.01bn → $9.31bn (−7.0%) | **Corrected** — a weak market year *shrinks* AUM; the summary now cites the 2022 decline (AUM fell 7.0% despite net inflows) |
+
+**Word count:** 190 words (summary text from the bold headline line through the limitation, excluding the title and this table).
