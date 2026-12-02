@@ -7,7 +7,7 @@ Run from the hw07 folder:
     python scripts/01_reconcile_kpis.py --query      # (re)write powerbi/powerbi_export_query.dax
 
 Inputs
-  - Wildcat Capital Clean CSVs (WILDCAT_DATA_DIR, hw07/data/, ../hw04/data/clean or ../hw06;
+  - Wildcat Capital Clean CSVs (WILDCAT_DATA_DIR or ../hw06, the same files Assignment 6 reads;
     file names may carry a download suffix such as "fact_fees (3).csv")
   - reports/powerbi_values.csv   columns: measure, slice, value   (pasted from DAX query view)
   - data/growth_extract.csv      (for the extract check)
@@ -18,7 +18,7 @@ Outputs
   - reports/extract_check.csv        2024 extract rows summed to tier / region vs. kpi_reconciliation
 
 Rows reconciled (all for 2024)
-  - Year=2024              every Page 1 card at firm level (+ Ending AUM LY, Market Change inputs)
+  - Year=2024              every Page 1 card at firm level (+ Ending AUM LY)
   - Tier=<tier>|2024       Net Flows and Market Change for each client tier
   - Region=<region>|2024   Net Flows and Market Change for each advisor region
   - Tier=UHNW|2024         the Page 2 cards for one tier (UHNW)
@@ -59,7 +59,7 @@ PAGE2_MEASURES = ["Ending AUM", "Ending Clients", "Avg AUM per Client", "Fee Yie
 def find_csv(stem: str) -> Path:
     """Find '<stem>.csv' or '<stem> (n).csv' in the usual places."""
     folders = [Path(os.environ["WILDCAT_DATA_DIR"])] if "WILDCAT_DATA_DIR" in os.environ else []
-    folders += [HW_DIR / "data", HW_DIR.parent / "hw04" / "data" / "clean", HW_DIR.parent / "hw06"]
+    folders += [HW_DIR.parent / "hw06", HW_DIR / "data"]   # hw06 = the CSVs Assignment 6 and the model use
     for folder in folders:
         if not folder.exists():
             continue
@@ -146,14 +146,19 @@ def measures(snap, fees, txns, ctx):
     ending_aum_ly = ly["aum"].sum() if not ly.empty else np.nan
 
     total_fees = f["amount"].sum() if not f.empty else np.nan
-    dep = t.loc[t["txn_type"] == "Deposit", "amount"]
-    wd = t.loc[t["txn_type"] == "Withdrawal", "amount"]
+    # Review fix (risk 3): DAX text comparison ignores case, so compare lower-cased types
+    ttype = t["txn_type"].str.lower()
+    dep = t.loc[ttype == "deposit", "amount"]
+    wd = t.loc[ttype == "withdrawal", "amount"]
     net_flows = np.nan if (dep.empty and wd.empty) else dep.sum() - wd.sum()
     sum_aum = s["aum"].sum() if not s.empty else np.nan
 
     # Market Change = (Ending AUM - Ending AUM LY) - Net Flows, BLANK when there is no prior year
     # (matches the IF(ISBLANK([Ending AUM LY]), BLANK(), ...) guard in the DAX measure)
-    market_change = np.nan if pd.isna(ending_aum_ly) else (ending_aum - ending_aum_ly) - net_flows
+    # Review fix (bug 1): inside the subtraction DAX treats a BLANK Net Flows / Ending AUM as 0;
+    # only a blank Ending AUM LY blanks the whole result (the ISBLANK guard)
+    nz = lambda v: 0.0 if pd.isna(v) else v
+    market_change = np.nan if pd.isna(ending_aum_ly) else (nz(ending_aum) - ending_aum_ly) - nz(net_flows)
 
     clean = last[last["is_return_suspect"] == 0]
     alpha = div((clean["aum"] * clean["active_alpha_ytd"]).sum(), clean["aum"].sum())
@@ -278,7 +283,7 @@ def compare(row):
 
 
 # ----------------------------------------------------------------------------- extract check (Part D3)
-def extract_check(rec):
+def extract_check(rec, pv):
     path = HW_DIR / "data" / "growth_extract.csv"
     if not path.exists():
         print("data/growth_extract.csv not found - run scripts/00_make_extract.py first")
@@ -290,12 +295,24 @@ def extract_check(rec):
         sums = ext.groupby(dim)[["net_flows", "market_change"]].sum()
         for key, r in sums.iterrows():
             for col, measure in (("net_flows", "Net Flows"), ("market_change", "Market Change")):
-                hit = rec[(rec["measure"] == measure) & (rec["slice"] == f"{prefix}={key}|{YEAR}")]
-                pbi = to_number(hit["powerbi_value"].iloc[0]) if not hit.empty else np.nan
+                label = f"{prefix}={key}|{YEAR}"
+                hit = rec[(rec["measure"] == measure) & (rec["slice"] == label)]
+                pnd = pv[(pv["measure"] == measure) & (pv["slice"] == label)]["pandas_value"]
+                pnd = float(pnd.iloc[0]) if not pnd.empty else np.nan
+                # Review fix (bug 2): an unreadable Power BI value is flagged, not a crash
+                note = ""
+                try:
+                    pbi = to_number(hit["powerbi_value"].iloc[0]) if not hit.empty else np.nan
+                except Unparseable:
+                    pbi, note = np.nan, "unreadable Power BI value"
+                if np.isnan(pbi) and not note:
+                    note = "missing Power BI value"
                 diff = abs(r[col] - pbi) if not np.isnan(pbi) else np.nan
-                rows.append({"slice": f"{prefix}={key}|{YEAR}", "measure": measure,
-                             "extract_value": round(r[col], 2), "powerbi_value": pbi,
-                             "abs_diff": diff, "match": bool(diff <= TOL_CURRENCY) if not np.isnan(diff) else False})
+                ok_pbi = bool(diff <= TOL_CURRENCY) if not np.isnan(diff) else False
+                ok_pd = bool(abs(r[col] - pnd) <= TOL_CURRENCY) if not np.isnan(pnd) else False
+                rows.append({"slice": label, "measure": measure, "extract_value": round(r[col], 2),
+                             "powerbi_value": pbi, "pandas_value": pnd, "abs_diff": diff,
+                             "match": ok_pbi and ok_pd, "note": note})
     out = pd.DataFrame(rows)
     out.to_csv(REPORTS / "extract_check.csv", index=False)
     print(f"extract check: {int(out['match'].sum())}/{len(out)} rows match -> reports/extract_check.csv")
@@ -342,7 +359,7 @@ def main():
         print("\nMismatches:")
         print(bad.to_string(index=False))
 
-    extract_check(rec)
+    extract_check(rec, pv)
 
 
 if __name__ == "__main__":

@@ -21,17 +21,29 @@ import sys
 
 import pandas as pd
 
-# >>> Point this at the same folder your Assignment 6 script reads from <<<
-SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else (
-    Path(__file__).resolve().parents[2] / "hw04" / "data" / "clean"
-)
+# Same source files as Assignment 6 (hw06/scripts/01_reconcile_measures.py reads the CSVs in hw06/).
+# Override with a folder argument:  python scripts/00_make_extract.py "C:\path\to\csvs"
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "hw06"
 OUT = Path(__file__).resolve().parent.parent / "data" / "growth_extract.csv"
 
+
+def find_csv(stem: str) -> Path:
+    """'<stem>.csv' or a single '<stem> (n).csv' download copy - same rule as the HW6 script."""
+    exact = SRC / f"{stem}.csv"
+    if exact.exists():
+        return exact
+    hits = list(SRC.glob(f"{stem} (*).csv"))
+    if len(hits) != 1:
+        sys.exit(f"Expected one {stem}.csv in {SRC}, found {[h.name for h in hits]}")
+    return hits[0]
+
+
 # ---------- load ----------
-snap = pd.read_csv(SRC / "fact_portfolio_snapshot.csv", parse_dates=["snapshot_date"])
-txn = pd.read_csv(SRC / "fact_transactions.csv", parse_dates=["txn_date"])
-client = pd.read_csv(SRC / "dim_client.csv", usecols=["client_id", "client_tier"])
-advisor = pd.read_csv(SRC / "dim_advisor.csv", usecols=["advisor_id", "region"])
+snap = pd.read_csv(find_csv("fact_portfolio_snapshot"), parse_dates=["snapshot_date"])
+txn = pd.read_csv(find_csv("fact_transactions"), parse_dates=["txn_date"])
+client = pd.read_csv(find_csv("dim_client"), usecols=["client_id", "client_tier"])
+advisor = pd.read_csv(find_csv("dim_advisor"), usecols=["advisor_id", "region"])
+print(f"Source: {SRC}")
 
 KEYS = ["year", "client_tier", "region"]
 

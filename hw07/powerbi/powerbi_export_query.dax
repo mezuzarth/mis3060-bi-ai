@@ -1,0 +1,22 @@
+// HW7 - export every reconciliation value in one go (DAX query view -> paste -> Run)
+// Then: Copy the result grid (with headers) and paste it into reports/powerbi_values.csv
+EVALUATE
+UNION (
+    CALCULATETABLE ( ROW ( "measure", "Ending AUM", "slice", "Year=2024", "value", VAR v = [Ending AUM] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( ROW ( "measure", "Ending AUM LY", "slice", "Year=2024", "value", VAR v = [Ending AUM LY] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( ROW ( "measure", "AUM YoY %", "slice", "Year=2024", "value", VAR v = [AUM YoY %] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( ROW ( "measure", "Net Flows", "slice", "Year=2024", "value", VAR v = [Net Flows] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( ROW ( "measure", "Market Change", "slice", "Year=2024", "value", VAR v = [Market Change] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( ROW ( "measure", "Organic Growth Rate", "slice", "Year=2024", "value", VAR v = [Organic Growth Rate] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_client[client_tier] ), "measure", "Net Flows", "slice", "Tier=" & dim_client[client_tier] & "|2024", "value", VAR v = [Net Flows] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_advisor[region] ), "measure", "Net Flows", "slice", "Region=" & dim_advisor[region] & "|2024", "value", VAR v = [Net Flows] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_client[client_tier] ), "measure", "Market Change", "slice", "Tier=" & dim_client[client_tier] & "|2024", "value", VAR v = [Market Change] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_advisor[region] ), "measure", "Market Change", "slice", "Region=" & dim_advisor[region] & "|2024", "value", VAR v = [Market Change] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( ROW ( "measure", "Ending AUM", "slice", "Tier=UHNW|2024", "value", VAR v = [Ending AUM] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024, dim_client[client_tier] = "UHNW" ),
+    CALCULATETABLE ( ROW ( "measure", "Ending Clients", "slice", "Tier=UHNW|2024", "value", VAR v = [Ending Clients] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024, dim_client[client_tier] = "UHNW" ),
+    CALCULATETABLE ( ROW ( "measure", "Avg AUM per Client", "slice", "Tier=UHNW|2024", "value", VAR v = [Avg AUM per Client] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024, dim_client[client_tier] = "UHNW" ),
+    CALCULATETABLE ( ROW ( "measure", "Fee Yield (bps)", "slice", "Tier=UHNW|2024", "value", VAR v = [Fee Yield (bps)] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024, dim_client[client_tier] = "UHNW" ),
+    CALCULATETABLE ( ROW ( "measure", "AUM-Weighted Alpha", "slice", "Tier=UHNW|2024", "value", VAR v = [AUM-Weighted Alpha] RETURN IF ( ISBLANK ( v ), BLANK (), FORMAT ( v, "0.0000000000" ) ) ), dim_date[year] = 2024, dim_client[client_tier] = "UHNW" ),
+    CALCULATETABLE ( ROW ( "measure", "Alpha Signal", "slice", "Tier=UHNW|2024", "value", [Alpha Signal] ), dim_date[year] = 2024, dim_client[client_tier] = "UHNW" )
+)
+ORDER BY [slice], [measure]
