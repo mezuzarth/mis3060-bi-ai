@@ -21,7 +21,7 @@ if first_year:
     title = f"{year}: Ending AUM of {m.money(g['ending_aum'])}. No prior year to compare"
 else:
     change = g["ending_aum"] - g["ending_aum_ly"]
-    if change > 0 and g["market_change"] > 0:
+    if change > 0 and g["market_change"] > 0 and g["net_flows"] >= 0:
         share = g["market_change"] / change
         title = (f"{year}: AUM grew {g['aum_yoy_pct']:.1%} to {m.money(g['ending_aum'])}. "
                  f"Market gains drove {share:.0%} of the growth, new money only {1 - share:.0%}")

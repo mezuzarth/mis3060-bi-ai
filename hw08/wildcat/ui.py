@@ -29,6 +29,8 @@ def selection():
 
 def _describe(chosen, all_values):
     """'All' when every value is chosen, otherwise the chosen values."""
+    if not chosen:
+        return "none"
     return "All" if set(chosen) == set(all_values) else ", ".join(chosen)
 
 
@@ -74,7 +76,7 @@ def style_fig(fig, height=380):
 def aum_trend(segment, year, label="AUM"):
     """Monthly AUM line (summed within each month only) with the selected year highlighted."""
     trend = segment.groupby("month", as_index=False)["ending_aum"].sum()
-    trend = trend[trend["ending_aum"] > 0]
+    trend = trend[trend["ending_aum"] > 0].copy()
     trend["aum_b"] = trend["ending_aum"] / 1e9
     in_year = trend[trend["month"].dt.year == year]
 

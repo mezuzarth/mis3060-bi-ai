@@ -24,7 +24,9 @@ for (advisor_id, advisor, region), adv in year_df.groupby(["advisor_id", "adviso
         continue
     rate = m.effective_fee_rate_bps(adv)
     gap = rate - firm_rate
-    if gap <= -GAP_FLAG_BPS:
+    if math.isnan(gap):
+        flag = "n/a"
+    elif gap <= -GAP_FLAG_BPS:
         flag = "▼ Below firm"
     elif gap >= GAP_FLAG_BPS:
         flag = "▲ Above firm"
@@ -88,7 +90,7 @@ adv_year = adv_segment[adv_segment["year"] == year]
 adv_split = m.growth_split(adv_segment, year)
 
 st.subheader(f"{pick} ({row['region']}): {m.money(row['ending_aum'] * 1e6)} for "
-             f"{row['clients']:,} clients, fee rate {row['flag'].split(' ', 1)[1].lower()}")
+             f"{row['clients']:,} clients, fee rate {row['flag'].split(' ', 1)[-1].lower()}")
 
 k1, k2, k3, k4, k5 = st.columns(5)
 k1.metric("Ending AUM", m.money(adv_split["ending_aum"]),

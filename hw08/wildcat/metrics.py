@@ -22,7 +22,7 @@ ALPHA_LAG = -0.02          # -2% or less  -> "Lagging"
 
 
 def _last_month(df):
-    """Last month in df that has AUM above 0, or None if there is none."""
+    """Last month in df that has AUM above 0 (the Assignment 6 rule), or None if there is none."""
     with_aum = df[df["ending_aum"] > 0]
     if with_aum.empty:
         return None
