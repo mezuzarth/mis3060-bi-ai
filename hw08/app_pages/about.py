@@ -59,7 +59,8 @@ definitions = pd.DataFrame([
     ["Market Change", "Derived", "(Ending AUM − Ending AUM last year) − Net Flows. n/a in 2020 (no prior year)."],
     ["Organic Growth", "Rate", "Net Flows ÷ Ending AUM last year. n/a in 2020."],
     ["Weighted alpha", "Rate", "Σ(AUM × active alpha YTD) ÷ Σ AUM at the last month, suspect returns excluded."],
-    ["Alpha signal", "Label", "≥ +0.50% Outperforming · ≤ −0.50% Underperforming · otherwise In line."],
+        ["Avg AUM per client", "Derived", "Ending AUM ÷ Ending clients (both balances at the last month)."],
+    ["Alpha signal", "Label", "≥ +2% Outperforming · ≤ −2% Lagging · otherwise In line (same thresholds as the Power BI measure)."],
     ["Fee gap flag", "Label", "Advisor fee rate − firm fee rate (same filters); flagged at 3+ bps either way."],
 ], columns=["KPI", "Type", "Definition"])
 st.dataframe(definitions, hide_index=True, width="stretch")

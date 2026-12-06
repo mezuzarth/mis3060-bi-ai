@@ -95,7 +95,9 @@ def test_negative_market_change_2022_and_money_format(monthly):
 def test_weighted_alpha_2024(y2024):
     alpha = m.weighted_alpha(y2024)
     assert alpha == pytest.approx(0.0145, abs=0.00005)
-    assert m.alpha_signal(alpha) == "Outperforming"
+    assert m.alpha_signal(alpha) == "In line"          # +/-2% thresholds, as in Power BI
+    assert m.alpha_signal(0.025) == "Outperforming"
+    assert m.alpha_signal(-0.025) == "Lagging"
     assert m.alpha_signal(float("nan")) == "n/a"
 
 
@@ -111,3 +113,14 @@ def test_empty_selection(monthly):
     assert m.ending_aum(empty) == 0
     assert math.isnan(m.effective_fee_rate_bps(empty))
     assert math.isnan(m.weighted_alpha(empty))
+
+
+# 11. Power BI Page 2 (Segment Detail, UHNW 2024) reconciles to the metrics module
+def test_uhnw_segment_matches_power_bi_page2(y2024):
+    uhnw = y2024[y2024["client_tier"] == "UHNW"]
+    assert m.ending_aum(uhnw) == pytest.approx(9.65e9, abs=0.005e9)
+    assert m.ending_clients(uhnw) == 244
+    assert m.avg_aum_per_client(uhnw) == pytest.approx(39.54e6, abs=0.005e6)
+    assert m.fee_yield_bps(uhnw) == pytest.approx(36.1, abs=0.05)
+    assert m.weighted_alpha(uhnw) == pytest.approx(0.0141, abs=0.00005)
+    assert m.alpha_signal(m.weighted_alpha(uhnw)) == "In line"

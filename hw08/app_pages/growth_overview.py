@@ -58,6 +58,21 @@ c4.metric("Organic Growth",
           organic_delta,
           help="Net Flows ÷ Ending AUM last year.", border=True)
 
+# --- Segment detail (rebuilds Power BI Page 2's KPI cards) ------------------
+tiers = st.session_state["tiers"]
+scope = tiers[0] if len(tiers) == 1 else ("all client tiers" if len(tiers) == 3 else " + ".join(tiers))
+alpha = m.weighted_alpha(year_df)
+st.markdown(f"**Segment detail: {scope}, {year}** · pick one client tier in the sidebar to drill in "
+            "(replaces the Power BI drill-through page)")
+s1, s2, s3, s4 = st.columns(4)
+s1.metric("Ending clients", f"{m.ending_clients(year_df):,}", border=True)
+s2.metric("Avg AUM per client", m.money(m.avg_aum_per_client(year_df)), border=True)
+s3.metric("Fee yield", f"{m.fee_yield_bps(year_df):.1f} bps",
+          help="Fees × 12 × 10,000 ÷ sum of monthly AUM.", border=True)
+s4.metric("AUM-weighted alpha", "n/a" if math.isnan(alpha) else f"{alpha:+.2%}", m.alpha_signal(alpha),
+          delta_color="off", help="Suspect returns excluded. Signal: ±2% thresholds, as in Power BI.",
+          border=True)
+
 if first_year:
     st.info(f"{year} is the first year in the data, so there is no prior year to split growth into "
             "flows and market change. Choose a later year in the sidebar.")
@@ -83,6 +98,8 @@ else:
         fig.update_yaxes(rangemode="tozero", tickprefix="$", ticksuffix="B", title=None)
         fig.update_layout(showlegend=False)
         st.plotly_chart(style_fig(fig), width="stretch")
+        st.caption("Market Change = the part of the AUM change not explained by net flows. It includes "
+                   "investment performance plus fees and other cash effects, so it is not a pure market return.")
     with right:
         st.markdown(f"**AUM trend: {year} highlighted**")
         st.plotly_chart(aum_trend(segment, year), width="stretch")

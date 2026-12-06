@@ -15,9 +15,10 @@ import math
 
 NAN = float("nan")
 
-# Alpha signal thresholds (AUM-weighted active alpha, YTD).
-ALPHA_OUTPERFORM = 0.005    # +0.50% or more  -> "Outperforming"
-ALPHA_UNDERPERFORM = -0.005  # -0.50% or less  -> "Underperforming"
+# Alpha signal thresholds (AUM-weighted active alpha, YTD): the same +/-2%
+# thresholds as the Assignment 6 / Assignment 7 Alpha Signal measure.
+ALPHA_OUTPERFORM = 0.02    # +2% or more  -> "Outperforming"
+ALPHA_LAG = -0.02          # -2% or less  -> "Lagging"
 
 
 def _last_month(df):
@@ -42,6 +43,14 @@ def ending_clients(df):
     if last is None:
         return 0
     return int(df.loc[df["month"] == last, "clients"].sum())
+
+
+def avg_aum_per_client(df):
+    """Average AUM per client = Ending AUM / Ending clients (both balances); NaN if no clients."""
+    clients = ending_clients(df)
+    if clients == 0:
+        return NAN
+    return ending_aum(df) / clients
 
 
 def total_fees(df):
@@ -113,13 +122,13 @@ def weighted_alpha(df):
 
 
 def alpha_signal(alpha):
-    """Label an alpha: >= +0.50% Outperforming, <= -0.50% Underperforming, else In line; n/a if missing."""
+    """Label an alpha like the Power BI Alpha Signal: >= +2% Outperforming, <= -2% Lagging, else In line."""
     if alpha is None or math.isnan(alpha):
         return "n/a"
     if alpha >= ALPHA_OUTPERFORM:
         return "Outperforming"
-    if alpha <= ALPHA_UNDERPERFORM:
-        return "Underperforming"
+    if alpha <= ALPHA_LAG:
+        return "Lagging"
     return "In line"
 
 
