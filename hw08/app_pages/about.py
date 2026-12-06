@@ -14,15 +14,16 @@ filter_caption("(this page is static: the summary below is for 2024, all tiers a
 # Static text: no live API calls. Drafted by Claude from the verified 2024
 # numbers, then edited and checked line by line (see the audit table).
 SUMMARY = """
-Wildcat Capital ended 2024 with **$12.73B** in assets under management, up **19.6%** from
-$10.64B. Almost all of that growth came from the market: market change added **$2.01B**,
-while net new money (deposits minus withdrawals) added only **$77.5M**, an organic growth
-rate of **0.73%**. UHNW clients hold about three quarters of AUM and drove most of the market
-gain; Retail is small but grew fastest from new money. The firm earned **$48.7M** in fees at an
-effective rate of **45.5 bps**, and advisors price within a narrow band around that rate.
-Client portfolios beat their benchmarks by **1.45%** (AUM-weighted, suspect returns excluded).
-The takeaway: 2024 was a strong market year, but organic growth is thin. Future growth depends
-on winning new assets, not on returns repeating.
+Wildcat Capital ended 2024 with **$12.73B** in AUM, up **19.6%** from $10.64B. But that growth
+came mostly from the market, not from new clients: market change added **$2.01B**, while net
+new money added just **$77.5M**, an organic growth rate of **0.73%**. UHNW clients make up
+about three quarters of AUM and carried most of the market gain. Retail is small, but it is our
+fastest-growing tier from new money. Fees reached **$48.7M** at an effective rate of **45.5 bps**,
+and advisors price close to that firm rate. Portfolios also beat their benchmarks by **1.45%**
+(AUM-weighted, suspect returns excluded), which gives advisors a strong story to tell
+prospects. My recommendation: set a firm-wide organic growth target for 2025 and build referral
+and prospecting campaigns around that performance record, so next year's growth does not depend
+on another strong market.
 """
 
 st.markdown("### Summary for the managing director")
