@@ -109,7 +109,7 @@ else:
                     name="Market change", marker_color=ACCENT,
                     hovertemplate="%{y}: $%{x:,.1f}M market change<extra></extra>")
         fig.update_layout(barmode="relative")
-        fig.update_xaxes(tickprefix="$", ticksuffix="M", title="Change in AUM ($M)",
+        fig.update_xaxes(tickprefix="$", ticksuffix="M", tickformat=",.0f", title="Change in AUM ($M)",
                          zeroline=True, zerolinecolor="#9CA3AF")
         fig.update_yaxes(title=None, showgrid=False)
         return style_fig(fig, height=80 + 45 * len(table))
@@ -117,10 +117,9 @@ else:
     def split_table(table, column, label):
         """Formatted table for the split (st.column_config, no pandas Styler)."""
         show = table.sort_values("ending_aum", ascending=False).assign(
-            ending_aum=lambda d: d["ending_aum"] / 1e6,
-            ending_aum_ly=lambda d: d["ending_aum_ly"] / 1e6,
-            net_flows=lambda d: d["net_flows"] / 1e6,
-            market_change=lambda d: d["market_change"] / 1e6,
+            ending_aum=lambda d: d["ending_aum"] / 1e9,
+            net_flows=lambda d: (d["net_flows"] / 1e6).round(1),
+            market_change=lambda d: (d["market_change"] / 1e6).round(1),
             aum_yoy_pct=lambda d: d["aum_yoy_pct"] * 100,
             organic_growth=lambda d: d["organic_growth"] * 100,
         )[[column, "ending_aum", "aum_yoy_pct", "net_flows", "market_change", "organic_growth"]]
@@ -128,10 +127,10 @@ else:
             show, hide_index=True, width="stretch",
             column_config={
                 column: st.column_config.TextColumn(label),
-                "ending_aum": st.column_config.NumberColumn("Ending AUM", format="$%.1fM"),
+                "ending_aum": st.column_config.NumberColumn("Ending AUM", format="$%.2fB"),
                 "aum_yoy_pct": st.column_config.NumberColumn("AUM YoY", format="%+.1f%%"),
-                "net_flows": st.column_config.NumberColumn("Net flows", format="$%.1fM"),
-                "market_change": st.column_config.NumberColumn("Market change", format="$%.1fM"),
+                "net_flows": st.column_config.NumberColumn("Net flows ($M)", format="localized"),
+                "market_change": st.column_config.NumberColumn("Market change ($M)", format="localized"),
                 "organic_growth": st.column_config.NumberColumn("Organic growth", format="%.2f%%"),
             },
         )
